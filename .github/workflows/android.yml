@@ -16,68 +16,39 @@ jobs:
   build:
     name: Build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
+      - name: Checkout clean project
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Recover and extract Android project
-        shell: bash
-        run: |
-          set -euxo pipefail
-          if unzip -t AudioSense-source.zip.b64 >/dev/null 2>&1; then
-            unzip -oq AudioSense-source.zip.b64 -d .
-          else
-            zip -FF AudioSense-source.zip.b64 --out AudioSense-source-recovered.zip <<< "y"
-            unzip -oq AudioSense-source-recovered.zip -d . || true
-          fi
-          test -f AudioSense/settings.gradle.kts
-          test -f AudioSense/app/build.gradle.kts
-          test -f AudioSense/app/src/main/java/com/captain/audiosense/MainActivity.kt
-      - name: Configure Android build
-        working-directory: AudioSense
-        shell: bash
-        run: |
-          cat >> gradle.properties <<'EOF'
-          android.useAndroidX=true
-          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
-          org.gradle.workers.max=2
-          kotlin.daemon.jvmargs=-Xmx1g
-          EOF
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/build.gradle.kts")
-          s = p.read_text()
-          if "compileOptions" not in s:
-              marker = "android {"
-              if marker not in s:
-                  raise SystemExit("Missing android { block in app/build.gradle.kts")
-              s = s.replace(marker, marker + """
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-          """, 1)
-          if 'jvmTarget = "17"' not in s:
-              s += """
 
-          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              kotlinOptions.jvmTarget = "17"
-          }
-          """
-          p.write_text(s)
-          PY
+      - name: Verify clean project structure
+        run: |
+          test -f AudioSense/settings.gradle.kts
+          test -f AudioSense/build.gradle.kts
+          test -f AudioSense/app/build.gradle.kts
+          test -f AudioSense/app/src/main/AndroidManifest.xml
+          test -f AudioSense/app/src/main/java/com/captain/audiosense/MainActivity.kt
+          echo "Clean AudioSense source tree verified."
+
       - name: Build debug APK
         working-directory: AudioSense
-        run: gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
         with:
           name: AudioSense-debug-apk
-          path: AudioSense/app/build/outputs/apk/debug/*.apk
+          path: AudioSense/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
