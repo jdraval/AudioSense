@@ -47,7 +47,13 @@ jobs:
           find AudioSense -maxdepth 3 -type f | sort | head -80
       - name: Configure AndroidX
         working-directory: AudioSense
-        run: echo "android.useAndroidX=true" >> gradle.properties
+        run: |
+          printf "%s\n" \
+            "android.useAndroidX=true" \
+            "org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            "org.gradle.workers.max=2" \
+            "kotlin.daemon.jvmargs=-Xmx1g" \
+            >> gradle.properties
       - name: Build debug APK
         working-directory: AudioSense
         run: gradle --no-daemon assembleDebug
