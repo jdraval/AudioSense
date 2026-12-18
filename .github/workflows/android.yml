@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Keep only the newest APK build for this branch.
+concurrency:
+  group: audiosense-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -12,6 +17,7 @@ jobs:
   build:
     name: Build debug APK
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -30,8 +36,8 @@ jobs:
           if unzip -t AudioSense-source.zip.b64; then
             unzip -oq AudioSense-source.zip.b64 -d .
           else
-            echo "Archive directory is damaged; attempting ZIP recovery from local file headers."
-            zip -FF AudioSense-source.zip.b64 --out AudioSense-source-recovered.zip
+            echo "ZIP central directory is missing; recovering from local file headers."
+            timeout 60s bash -c 'set -o pipefail; yes | zip -FF AudioSense-source.zip.b64 --out AudioSense-source-recovered.zip'
             unzip -t AudioSense-source-recovered.zip
             unzip -oq AudioSense-source-recovered.zip -d .
           fi
