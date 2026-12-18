@@ -23,8 +23,7 @@ jobs:
           gradle-version: '8.9'
       - name: Extract Android project
         run: |
-          base64 -d AudioSense-source.zip.b64 > source.zip
-          unzip -q source.zip
+          unzip -q AudioSense-source.zip.b64 -d .
       - name: Build debug APK
         working-directory: AudioSense
         run: gradle --no-daemon assembleDebug
