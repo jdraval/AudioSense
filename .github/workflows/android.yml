@@ -14,16 +14,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Extract Android project
+      - name: Recover and extract Android project
+        shell: bash
         run: |
-          unzip -q AudioSense-source.zip.b64 -d .
+          set -euxo pipefail
+          file AudioSense-source.zip.b64
+          ls -lh AudioSense-source.zip.b64
+          if unzip -t AudioSense-source.zip.b64; then
+            unzip -oq AudioSense-source.zip.b64 -d .
+          else
+            echo "Archive directory is damaged; attempting ZIP recovery from local file headers."
+            zip -FF AudioSense-source.zip.b64 --out AudioSense-source-recovered.zip
+            unzip -t AudioSense-source-recovered.zip
+            unzip -oq AudioSense-source-recovered.zip -d .
+          fi
+          test -f AudioSense/settings.gradle.kts -o -f AudioSense/settings.gradle
+          test -f AudioSense/app/build.gradle.kts -o -f AudioSense/app/build.gradle
+          find AudioSense -maxdepth 3 -type f | sort | head -80
       - name: Build debug APK
         working-directory: AudioSense
         run: gradle --no-daemon assembleDebug
