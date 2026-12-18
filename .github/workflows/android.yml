@@ -37,7 +37,7 @@ jobs:
             unzip -oq AudioSense-source.zip.b64 -d .
           else
             echo "ZIP central directory is missing; recovering from local file headers."
-            timeout 60s bash -c 'set -o pipefail; yes | zip -FF AudioSense-source.zip.b64 --out AudioSense-source-recovered.zip'
+            zip -FF AudioSense-source.zip.b64 --out AudioSense-source-recovered.zip <<< "y"
             unzip -t AudioSense-source-recovered.zip
             unzip -oq AudioSense-source-recovered.zip -d .
           fi
